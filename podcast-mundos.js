@@ -46,3 +46,61 @@ observer.observe(document.body,{childList:true,subtree:true,attributes:true,attr
 window.addEventListener('pagehide',()=>players.forEach(a=>a.pause()));
 refresh();
 })();
+
+
+/* ACTIVA 6.º: acceso y progreso del mapa de Sociedad Contemporánea.
+   Se aplica solo al mapa general, nunca a los mundos individuales.
+   Evita modificar el HTML principal que integra ilustraciones de gran tamaño. */
+(()=>{
+'use strict';
+const map=document.querySelector('#mundos .world-grid');
+if(!map)return;
+
+const eighth=map.querySelector('[data-world-index="8"]');
+if(eighth){
+  eighth.classList.remove('locked');
+  eighth.classList.add('open');
+  eighth.setAttribute('aria-label','Mundo 8: Guerra Fría y mundo actual, disponible');
+  const status=eighth.querySelector('.state');
+  if(status)status.textContent='● DISPONIBLE';
+  const soon=eighth.querySelector('.soon');
+  if(soon){
+    const button=document.createElement('button');
+    button.className='enter world-explore-button';
+    button.id='enter-eighth';
+    button.type='button';
+    button.textContent='Explorar este mundo ↗';
+    button.addEventListener('click',()=>location.assign('mundo-8-guerra-fria-y-mundo-actual.html'));
+    soon.replaceWith(button);
+  }
+}
+const counter=document.querySelector('#mundos .section-head p');
+if(counter)counter.textContent='8 mundos disponibles · 0 por descubrir';
+const note=document.getElementById('nota');
+if(note)note.innerHTML='<strong>¡Los ocho mundos están abiertos!</strong> Explora cada etapa de la historia contemporánea, practica y consigue tus medallas.';
+
+const keys={2:'activa6_soc_world2_v2',3:'activa6_soc_world3_v1'};
+function updateAwards(){
+  for(let n=2;n<=8;n++){
+    const el=map.querySelector('[data-world-award="'+n+'"]');
+    if(!el)continue;
+    let state={};
+    try{state=JSON.parse(localStorage.getItem(keys[n]||('activa6_soc_world'+n+'_v1'))||'{}')||{}}catch(e){}
+    const items=state.items||{};
+    const completed=Object.values(items).filter(p=>p&&p.done).length;
+    const grades=[0,1,2,3,4,6,7].map(i=>items[i]?.first);
+    const current=completed===8&&grades.every(Number.isFinite)?Math.round(grades.reduce((a,b)=>a+b,0)/7):null;
+    const past=Array.isArray(state.attempts)?state.attempts.map(a=>a.score):[];
+    const best=[current,...past].filter(Number.isFinite).sort((a,b)=>b-a)[0];
+    const label=best===undefined?'🏅 Medalla pendiente · '+completed+'/8'
+      :(best>=100?'🥇 Oro':best>=80?'🥈 Plata':best>=60?'🥉 Bronce':'⭐ En entrenamiento')+' · Mejor '+best+' %';
+    if(el.textContent.trim()!==label)el.textContent=label;
+    el.classList.toggle('is-empty',best===undefined);
+  }
+}
+const observer=new MutationObserver(updateAwards);
+observer.observe(map,{subtree:true,childList:true,characterData:true});
+updateAwards();
+window.addEventListener('pageshow',updateAwards);
+window.addEventListener('focus',updateAwards);
+})();
